@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (webView == null) { super.onBackPressed(); return; }
         webView.evaluateJavascript("(window.quranBack && window.quranBack()) ? 'handled' : 'exit'", value -> {
-            if (!"\\\"handled\\\"".equals(value)) MainActivity.super.onBackPressed();
+            if (!"\"handled\"".equals(value)) MainActivity.super.onBackPressed();
         });
     }
 
