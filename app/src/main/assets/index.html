@@ -2,8 +2,8 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Tilawah UI</title>
-<meta name="claude:search" content="Tampilan app pendengar Al-Quran berbahasa Indonesia dengan gaya liquid glass. Halaman Beranda, Qari, Daftar Putar, Pengaturan, dan Cari. Hanya antarmuka, tanpa sistem.">
+<title>Qur'an Online</title>
+<meta name="claude:search" content="Aplikasi pendengar Al-Qur’an dengan katalog qari, pemutar murottal, playlist, statistik, dan profil username.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -388,8 +388,8 @@ beranda.querySelectorAll('h2 small').forEach(s=>{const j=s.parentNode.textConten
 tekan(grafik,()=>{const v=[5,15,30,60];target=v[(v.indexOf(target)+1)%v.length];LS.set('tilawah-target',target);statistik()});
 tekan(masuk,profilSaya);nama();
 const [saran,kolab]=atur.querySelectorAll('.list button');saran.onclick=()=>kirimForm('Sarankan fitur');kolab.onclick=()=>kirimForm('Berkolaborasi');
-tentang.onclick=()=>show('Tentang aplikasi',`<div class="card"><h3>Murottalku</h3><p class="sub">Aplikasi untuk mendengarkan murotal Al-Qur'an dari berbagai qori.</p></div>
-<div class="card" style="margin-top:12px"><h3>Fitur</h3><p class="sub">Daftar qori dan surah, daftar putar, favorit, teks ayat, unduh surah, statistik dengar, dan suara gunung.</p></div>
+tentang.onclick=()=>show('Tentang aplikasi',`<div class="card"><h3>Qur'an Online</h3><p class="sub">Aplikasi untuk mendengarkan murotal Al-Qur'an dari berbagai qori.</p></div>
+<div class="card" style="margin-top:12px"><h3>Fitur</h3><p class="sub">Daftar qori dan surah, daftar putar, favorit, teks ayat, unduh surah, statistik dengar, dan video latar.</p></div>
 <div class="card" style="margin-top:12px"><h3>Sumber data</h3><p class="sub">Audio dan daftar qori: MP3Quran. Ayat dan terjemahan: equran.id. Foto dan profil qori: Wikipedia dan MAWAQIT.</p></div>`);
 addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
 if(b.dataset.act==='simpan'){LS.set('tilawah-nama',nm.value.trim());nama();go(3)}
