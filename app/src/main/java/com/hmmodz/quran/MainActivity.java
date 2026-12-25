@@ -1,6 +1,7 @@
 package com.hmmodz.quran;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
@@ -16,17 +17,23 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
-import android.app.Activity;
+import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String START_URL = "https://" + APP_HOST + "/assets/index.html";
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
-        getWindow().getDecorView().setSystemUiVisibility(0);
+
+        assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.BLACK);
@@ -39,7 +46,7 @@ public class MainActivity extends Activity {
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadsImagesAutomatically(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
@@ -48,10 +55,14 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
-                if ("file".equalsIgnoreCase(scheme) || "about".equalsIgnoreCase(scheme)) return false;
+                if ("https".equalsIgnoreCase(scheme) && APP_HOST.equalsIgnoreCase(uri.getHost())) return false;
                 if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                     catch (Exception ignored) { Toast.makeText(MainActivity.this, "Tautan tidak dapat dibuka", Toast.LENGTH_SHORT).show(); }
@@ -60,16 +71,17 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             try {
+                String filename = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType);
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
                 request.setMimeType(mimeType);
                 request.addRequestHeader("User-Agent", userAgent);
-                request.setTitle(android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType));
+                request.setTitle(filename);
                 request.setDescription("Mengunduh audio Al-Qur'an");
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                    android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType));
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
                 ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(request);
                 Toast.makeText(this, "Unduhan dimulai", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
@@ -78,14 +90,14 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
-        if (savedInstanceState == null) webView.loadUrl("file:///android_asset/index.html");
+        if (savedInstanceState == null) webView.loadUrl(START_URL);
         else webView.restoreState(savedInstanceState);
     }
 
     @Override public void onBackPressed() {
         if (webView == null) { super.onBackPressed(); return; }
         webView.evaluateJavascript("(window.quranBack && window.quranBack()) ? 'handled' : 'exit'", value -> {
-            if (!"\"handled\"".equals(value)) MainActivity.super.onBackPressed();
+            if (!"\\\"handled\\\"".equals(value)) MainActivity.super.onBackPressed();
         });
     }
 
