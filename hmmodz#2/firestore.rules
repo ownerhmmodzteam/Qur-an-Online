@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function validUsername(name) {
+      return name is string && name.matches('^[a-z0-9_]{3,20}$');
+    }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /usernames/{username} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && validUsername(username)
+        && request.resource.data.keys().hasOnly(['uid', 'username'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'username'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      function validProfile() {
+        return request.resource.data.keys().hasOnly([
+          'username', 'bio', 'favorites', 'qariFavorites', 'history', 'stats', 'createdAt', 'updatedAt'
+        ])
+        && validUsername(request.resource.data.username)
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 120))
+        && (!('favorites' in request.resource.data) || (request.resource.data.favorites is list && request.resource.data.favorites.size() <= 114))
+        && (!('qariFavorites' in request.resource.data) || (request.resource.data.qariFavorites is list && request.resource.data.qariFavorites.size() <= 500))
+        && (!('history' in request.resource.data) || (request.resource.data.history is list && request.resource.data.history.size() <= 50))
+        && (!('stats' in request.resource.data) || request.resource.data.stats is map)
+        && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username))
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
+      }
+      allow read: if owns(uid);
+      allow create, update: if owns(uid) && validProfile();
+      allow delete: if owns(uid);
+    }
+  }
+}
