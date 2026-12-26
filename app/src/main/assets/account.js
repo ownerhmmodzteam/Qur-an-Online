@@ -28,6 +28,7 @@ function loadScript(src){
  });
 }
 async function initCloud(){
+ cloud=null;cloudState='Hanya di perangkat';return null;
  const cfg=window.QURAN_FIREBASE_CONFIG;
  if(!cfg||!cfg.apiKey||!cfg.projectId||!cfg.appId){cloudState='Hanya di perangkat';return null}
  try{
@@ -55,6 +56,7 @@ function profileData(name,bioText){
  };
 }
 async function claimUsername(name,bioText){
+ return false;
  if(!cloud)return false;
  const db=cloud.db,uid=cloud.uid,users=db.collection('users'),names=db.collection('usernames');
  await db.runTransaction(async tx=>{
@@ -73,6 +75,7 @@ async function claimUsername(name,bioText){
  return true;
 }
 async function syncCloud(){
+ return;
  if(!cloud||!username()||syncBusy||pulling)return;
  syncBusy=true;
  try{
@@ -87,6 +90,7 @@ function scheduleSync(){
  syncTimer=setTimeout(syncCloud,1800);
 }
 async function pullCloud(){
+ return;
  if(!cloud)return;
  try{
   const snap=await cloud.db.collection('users').doc(cloud.uid).get();
@@ -106,13 +110,12 @@ async function pullCloud(){
  finally{pulling=false;updateCard()}
 }
 async function saveProfile(name,bioText){
- if(cloud)await claimUsername(name,bioText);
  pulling=true;
  baseSet('tilawah-nama',name);
  baseSet('tilawah-bio',bioText);
  pulling=false;
+ cloudState='Hanya di perangkat';
  updateCard();
- if(cloud)await syncCloud();
 }
 function openProfile(){
  const n=username(),b=bio(),t=totalSeconds(),r=streak();
@@ -123,8 +126,8 @@ function openProfile(){
  '<h2>Identitas</h2><div class="card grp">'+
  '<label class="opt"><span>Username</span><input id="q-username" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="contoh: raihan_01" value="'+esc(n)+'"></label>'+
  '<label class="opt"><span>Bio <output id="q-bio-count">'+b.length+'/120</output></span><textarea id="q-bio" maxlength="120" rows="3" placeholder="Ceritakan sedikit tentangmu">'+esc(b)+'</textarea></label></div>'+
- '<button class="pill" id="q-profile-save" style="width:100%">Simpan profil</button><p class="sub" id="q-profile-status" role="status">'+(cloud?'Firebase tersambung melalui akun anonim.':'Data tersimpan di perangkat ini.')+'</p>'+
- '<div class="card" style="margin-top:16px"><b>Privasi akun</b><p class="sub">Tidak ada login Google, email, atau kata sandi. Username menjadi identitas yang ditampilkan. Sinkronisasi cloud memakai identitas anonim Firebase di belakang layar.</p></div>');
+ '<button class="pill" id="q-profile-save" style="width:100%">Simpan profil</button><p class="sub" id="q-profile-status" role="status">'+'Semua data tersimpan secara lokal di perangkat ini.'+'</p>'+
+ '<div class="card" style="margin-top:16px"><b>Privasi akun & data</b><p class="sub">Seluruh data profil, username, favorit, riwayat, statistik, dan pengaturan disimpan secara lokal di perangkat Anda. Qoriah Online tidak mengirimkan data pribadi atau data penggunaan ke server maupun kepada pihak lain. Data tetap berada di perangkat ini.</p></div>');
  sl.classList.remove('card');
  const input=document.getElementById('q-username'),bioInput=document.getElementById('q-bio'),status=document.getElementById('q-profile-status');
  bioInput.oninput=()=>document.getElementById('q-bio-count').textContent=bioInput.value.length+'/120';
@@ -133,7 +136,7 @@ function openProfile(){
   if(!validUsername(next)){status.textContent='Username 3–20 karakter: huruf kecil, angka, dan garis bawah. Hindari kata yang dicadangkan.';return}
   if(syncBusy){status.textContent='Sedang menyimpan data…';return}
   const button=document.getElementById('q-profile-save');button.disabled=true;status.textContent='Menyimpan profil…';
-  try{await saveProfile(next,textBio);status.textContent=cloud?'Profil berhasil disimpan dan disinkronkan.':'Profil disimpan di perangkat ini.';openProfile()}
+  try{await saveProfile(next,textBio);status.textContent='Profil disimpan di perangkat ini.';openProfile()}
   catch(e){status.textContent=e.message==='USERNAME_TAKEN'?'Username sudah digunakan. Pilih username lain.':'Gagal menyimpan. Periksa koneksi Firebase.'}
   finally{const x=document.getElementById('q-profile-save');if(x)x.disabled=false}
  };
@@ -187,14 +190,7 @@ window.quranBack=()=>{
  return false;
 };
 updateCard();
-initCloud().then(async c=>{
- if(c){
-  await pullCloud();
-  if(username()){
-   try{await claimUsername(username(),bio());await syncCloud()}catch(e){cloudState='Username perlu diperiksa'}
-  }
- }
- updateCard();
-});
+cloud=null;
+cloudState='Hanya di perangkat';
 if(localStorage.getItem(ONBOARDING_KEY)!=='done'||!username())onboarding();
 })();
