@@ -69,9 +69,10 @@ public class MediaPlaybackService extends Service {
         updateSession();
         if (ACTION_POSITION.equals(action)) {
             if (!foregroundStarted) {
-                startForeground(NOTIFICATION_ID, notification());
-                foregroundStarted = true;
+                stopSelf(startId);
+                return START_NOT_STICKY;
             }
+            updateSession();
             return START_STICKY;
         }
         startForeground(NOTIFICATION_ID, notification());
