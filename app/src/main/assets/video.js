@@ -46,19 +46,23 @@ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 }
 
 async function daftar(){
-let a=[];
+const fallback=[
+{name:'hujan.mp4',url:'https://files.catbox.moe/4llwwo.mp4'},
+{name:'hmmodz.mp4',url:'https://files.catbox.moe/u98p51.mp4'}
+];
 try{
-a=(await window.Capacitor.Plugins.Izin.daftarVideo()).berkas;
-}catch{}
-
-if(!a.length){
-try{
-a=await(await fetch('video/daftar.json',{cache:'no-store'})).json();
-}catch{}
+const response=await fetch('https://raw.githubusercontent.com/ownerhmmodzteam/Qur-an-Online/main/hmmodz%232/video/config.json',{cache:'no-store'});
+if(!response.ok)throw new Error('Konfigurasi video tidak tersedia');
+const data=await response.json();
+const rows=Array.isArray(data)?data:(Array.isArray(data.videos)?data.videos:[]);
+const parsed=rows.map(item=>typeof item==='string'?null:{
+name:String(item.name||item.file||item.title||'').trim(),
+url:String(item.url||item.src||'').trim()
+}).filter(item=>item&&item.name&&/^https:\/\//i.test(item.url)&&/\.(mp4|webm|m4v)(?:[?#]|$)/i.test(item.url));
+return parsed.length?parsed:fallback;
+}catch(error){
+return fallback;
 }
-if(!a.length)a=['hujan.mp4','hmmodz.mp4'];
-
-return Array.isArray(a)?a.filter(f=>typeof f==='string'&&/\.(mp4|webm|m4v)$/i.test(f)).sort((x,y)=>x.localeCompare(y,'id',{numeric:true})):[];
 }
 
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -298,8 +302,9 @@ aktif=f;
 LS.set('tilawah-video',f);
 
 if(f){
-const src='video/'+encodeURIComponent(f);
-if(bunyi.getAttribute('src')!==src)bunyi.src=src;
+const entry=semua.find(item=>item.name===f);
+const src=entry?entry.url:'';
+if(src&&bunyi.getAttribute('src')!==src)bunyi.src=src;
 latar.style.display='';
 pindah(src);
 window.videoLatar?.putar();
@@ -319,14 +324,14 @@ b.setAttribute('aria-pressed',b.dataset.f===(f||''));
 }
 
 function gambar(){
-petak.innerHTML=semua.map(f=>`<button data-f="${aman(f)}">${ikon(f)}<span>${aman(judul(f))}</span></button>`).join('')
+petak.innerHTML=semua.map(item=>{const f=item.name;return `<button data-f="${aman(f)}">${ikon(f)}<span>${aman(judul(f))}</span></button>`}).join('')
 +`<button data-f="">${TANPA}<span>Tanpa video</span></button>`;
 }
 
 async function muat(){
 semua=await daftar();
 gambar();
-pakai(aktif===''?'':semua.includes(aktif)?aktif:semua[0]||'');
+pakai(aktif===''?'':semua.some(item=>item.name===aktif)?aktif:semua[0]?.name||'');
 }
 
 window.tutupVideo=()=>{

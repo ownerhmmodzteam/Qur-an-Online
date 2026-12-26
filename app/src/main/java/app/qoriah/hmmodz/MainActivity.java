@@ -180,99 +180,58 @@ public class MainActivity extends Activity {
         String encodedKey = BuildConfig.ASSET_ENCRYPTION_KEY;
         byte[] key = android.util.Base64.decode(encodedKey, android.util.Base64.DEFAULT);
         String fingerprint = sha256(encodedKey.getBytes(StandardCharsets.UTF_8));
-
         File root = new File(getCacheDir(), "protected_web");
         File marker = new File(root, ".asset_key");
 
         if (marker.isFile() && new File(root, "index.html").isFile()) {
             String savedFingerprint = readText(marker);
-            if (fingerprint.equals(savedFingerprint)) {
-                return root;
-            }
+            if (fingerprint.equals(savedFingerprint)) return root;
         }
 
         deleteRecursively(root);
-
         if (!root.mkdirs() && !root.isDirectory()) {
             throw new IllegalStateException("Tidak dapat membuat direktori aset");
         }
 
-        decryptAssetDirectory("", root, key);
+        for (int i = 0; i < ProtectedAssetData.count(); i++) {
+            if (!ProtectedAssetData.id(i).endsWith(".hmmodz-protect")) {
+                throw new IllegalStateException("Format aset terlindungi tidak valid");
+            }
+            StringBuilder encoded = new StringBuilder();
+            for (String part : ProtectedAssetData.chunks(i)) encoded.append(part);
+            byte[] encrypted = android.util.Base64.decode(encoded.toString(), android.util.Base64.DEFAULT);
+            if (encrypted.length < 28) throw new IllegalStateException("Aset terenkripsi tidak valid");
+
+            byte[] iv = Arrays.copyOfRange(encrypted, 0, 12);
+            byte[] payload = Arrays.copyOfRange(encrypted, 12, encrypted.length);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+            byte[] plain = cipher.doFinal(payload);
+
+            File outputFile = new File(root, ProtectedAssetData.path(i));
+            File parent = outputFile.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw new IllegalStateException("Tidak dapat membuat direktori aset");
+            }
+            try (FileOutputStream output = new FileOutputStream(outputFile)) {
+                output.write(plain);
+                output.flush();
+                output.getFD().sync();
+            }
+            Arrays.fill(plain, (byte) 0);
+            Arrays.fill(encrypted, (byte) 0);
+        }
 
         try (FileOutputStream output = new FileOutputStream(marker)) {
             output.write(fingerprint.getBytes(StandardCharsets.UTF_8));
             output.flush();
             output.getFD().sync();
         }
-
         if (!new File(root, "index.html").isFile()) {
             deleteRecursively(root);
             throw new IllegalStateException("index.html tidak ditemukan");
         }
-
         return root;
-    }
-
-    private void decryptAssetDirectory(String assetDirectory, File outputRoot, byte[] key) throws Exception {
-        String[] entries = getAssets().list(assetDirectory);
-        if (entries == null) {
-            return;
-        }
-
-        for (String entry : entries) {
-            String assetPath = assetDirectory.isEmpty() ? entry : assetDirectory + "/" + entry;
-            String[] children = getAssets().list(assetPath);
-
-            if (children != null && children.length > 0) {
-                File directory = new File(outputRoot, assetPath);
-                if (!directory.exists() && !directory.mkdirs()) {
-                    throw new IllegalStateException("Tidak dapat membuat direktori aset");
-                }
-                decryptAssetDirectory(assetPath, outputRoot, key);
-                continue;
-            }
-
-            if (!assetPath.endsWith(".enc")) {
-                continue;
-            }
-
-            byte[] encrypted;
-            try (InputStream input = getAssets().open(assetPath)) {
-                encrypted = readAll(input);
-            }
-
-            if (encrypted.length < 28) {
-                throw new IllegalStateException("Aset terenkripsi tidak valid");
-            }
-
-            byte[] iv = Arrays.copyOfRange(encrypted, 0, 12);
-            byte[] payload = Arrays.copyOfRange(encrypted, 12, encrypted.length);
-
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                new SecretKeySpec(key, "AES"),
-                new GCMParameterSpec(128, iv)
-            );
-
-            byte[] plain = cipher.doFinal(payload);
-            String relativePath = assetPath.substring(0, assetPath.length() - 4);
-            File outputFile = new File(outputRoot, relativePath);
-            File parent = outputFile.getParentFile();
-
-            if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                throw new IllegalStateException("Tidak dapat membuat direktori aset");
-            }
-
-            try (FileOutputStream output = new FileOutputStream(outputFile)) {
-                output.write(plain);
-                output.flush();
-                output.getFD().sync();
-            }
-
-            Arrays.fill(plain, (byte) 0);
-            Arrays.fill(encrypted, (byte) 0);
-        }
     }
 
     private byte[] readAll(InputStream input) throws Exception {
