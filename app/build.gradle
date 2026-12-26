@@ -1,4 +1,77 @@
 plugins{id "com.android.application"}
-android{namespace "com.hmmodz.quran";compileSdk 34
-defaultConfig{applicationId "com.hmmodz.quran";minSdk 24;targetSdk 34;versionCode 1;versionName "1.0"}
-compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}
+
+def assetKeyBytes = new byte[32]
+def assetSecureRandom = new java.security.SecureRandom()
+assetSecureRandom.nextBytes(assetKeyBytes)
+def assetEncryptionKey = java.util.Base64.encoder.encodeToString(assetKeyBytes)
+
+android {
+    namespace "com.hmmodz.quran"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.hmmodz.quran"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        buildConfigField "String", "ASSET_ENCRYPTION_KEY", "\"\${assetEncryptionKey}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ["$buildDir/generated/encryptedAssets"]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register("encryptWebAssets") {
+    def sourceDir = file("src/main/assets")
+    def outputDir = file("$buildDir/generated/encryptedAssets")
+
+    inputs.dir(sourceDir)
+    inputs.property("assetEncryptionKey", assetEncryptionKey)
+    outputs.dir(outputDir)
+
+    doLast {
+        delete(outputDir)
+        outputDir.mkdirs()
+
+        sourceDir.eachFileRecurse { sourceFile ->
+            if (sourceFile.isFile()) {
+                def relativePath = sourceDir.toPath().relativize(sourceFile.toPath()).toString()
+                def encryptedFile = new File(outputDir, relativePath + ".enc")
+                encryptedFile.parentFile.mkdirs()
+
+                byte[] iv = new byte[12]
+                assetSecureRandom.nextBytes(iv)
+
+                javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(
+                    javax.crypto.Cipher.ENCRYPT_MODE,
+                    new javax.crypto.spec.SecretKeySpec(assetKeyBytes, "AES"),
+                    new javax.crypto.spec.GCMParameterSpec(128, iv)
+                )
+
+                byte[] encryptedData = cipher.doFinal(sourceFile.bytes)
+                encryptedFile.withOutputStream { stream ->
+                    stream.write(iv)
+                    stream.write(encryptedData)
+                }
+            }
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("encryptWebAssets")
+}
