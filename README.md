@@ -1,6 +1,6 @@
-# HM MODZ TEAM
+# Qoriah Online
 
-Aplikasi Android pemutar murottal Al-Qur'an berbasis antarmuka Tilawah dari folder `hmmodz#2`, dibungkus dalam Android WebView lokal agar UI, pemutar, dan aset tetap menjadi satu aplikasi.
+Aplikasi Android Qoriah Online untuk pemutar murottal Al-Qur'an berbasis antarmuka Tilawah dari folder `hmmodz#2`, dibungkus dalam Android WebView lokal agar UI, pemutar, dan aset tetap menjadi satu aplikasi.
 
 ## Fitur
 - Onboarding awal dan identitas pendengar berbasis username.
