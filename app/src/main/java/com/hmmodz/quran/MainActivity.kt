@@ -223,7 +223,7 @@ private fun HomeScreen(
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF234E4A), Color(0xFF142B35)))).padding(22.dp)) {
                 Text("WAKTU UNTUK JEDA", color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Text("Tenangkan hati\nbesama Al-Qur’an", color = Ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Tenangkan hati\nbersama Al-Qur’an", color = Ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text("Pilih lantunan, tarik napas, dan nikmati setiap ayat.", color = Color(0xFFD1E0DC))
                 Spacer(Modifier.height(18.dp))
