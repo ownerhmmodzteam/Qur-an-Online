@@ -223,7 +223,7 @@ const list=r=>r.m.surah_list.split(',').filter(Boolean).map(Number);
 const surah=n=>S[n]||'Surah '+n;
 const row=r=>`<button class="row" data-q="${r.id}"><div class="av">${face(r)}</div><p>${esc(r.name)}<span>${esc(r.m.name)}</span></p>${ic('go')}</button>`;
 function info(){if(!cur)return;const r=cur.r;hn.textContent=mq.textContent=pq.textContent=r.name;hav.innerHTML=mav.innerHTML=pav.innerHTML=face(r);ps.textContent=surah(cur.n);mt.textContent=`${cur.n}. ${surah(cur.n)}`;
-if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:surah(cur.n),artist:r.name,album:'Al-Quran'});window.QoriahNative?.updateMetadata(surah(cur.n),r.name)}
+if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:surah(cur.n),artist:r.name,album:'Al-Quran'})}
 function load(r,n){cur={r,n};au.src=r.m.server+String(n).padStart(3,'0')+'.mp3';info();store.set({q:r.id,n})}
 const play=()=>au.play().catch(()=>{mq.textContent='Audio gagal diputar'});
 function step(d){if(!cur)return;const a=list(cur.r),l=queue?queue.filter(n=>a.includes(n)):a,i=l.indexOf(cur.n);load(cur.r,l[(i+d+l.length)%l.length]);play()}
