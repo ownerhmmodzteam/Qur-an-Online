@@ -89,7 +89,7 @@ private fun QuranNativeApp(store: LocalStore) {
                         })
                         reciter != null -> ReciterScreen(
                             reciter = reciter,
-                            isFavorite = favorites.any { it.reciterId == reciter.id },
+                            isFavorite = favorites.any { it.id == reciter.id },
                             onBack = { selectedReciter = null },
                             onFavorite = { scope.launch { store.toggleFavorite(reciter) } },
                             onPlay = { surah -> scope.launch { store.addHistory(reciter, surah) } }
