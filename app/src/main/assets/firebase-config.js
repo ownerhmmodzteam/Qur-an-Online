@@ -1,1 +1,0 @@
-window.QURAN_FIREBASE_CONFIG = null;
