@@ -16,6 +16,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.os.Build;
+import android.content.pm.PackageManager;
+import java.lang.ref.WeakReference;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
@@ -32,6 +36,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private static WeakReference<WebView> mediaWebView = new WeakReference<>(null);
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -55,6 +60,11 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.BLACK);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        webView.addJavascriptInterface(new PlaybackBridge(), "QoriahNative");
+        mediaWebView = new WeakReference<>(webView);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7412);
+        }
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -121,6 +131,48 @@ public class MainActivity extends Activity {
             webView.loadUrl(new File(webRoot, "index.html").toURI().toString());
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    public static void dispatchMediaAction(String action) {
+        WebView view = mediaWebView.get();
+        if (view == null) return;
+        view.post(() -> view.evaluateJavascript("window.qoriahMediaAction && window.qoriahMediaAction(\"" + action + "\")", null));
+    }
+
+    private class PlaybackBridge {
+        @JavascriptInterface
+        public void startPlayback(String title, String artist) {
+            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_PLAYING);
+            intent.putExtra("title", title);
+            intent.putExtra("artist", artist);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
+        }
+
+        @JavascriptInterface
+        public void updateMetadata(String title, String artist) {
+            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_METADATA);
+            intent.putExtra("title", title);
+            intent.putExtra("artist", artist);
+            startService(intent);
+        }
+
+        @JavascriptInterface
+        public void updatePlayback(boolean playing, double position, double duration) {
+            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
+            intent.setAction(playing ? MediaPlaybackService.ACTION_PLAYING : MediaPlaybackService.ACTION_PAUSED);
+            intent.putExtra("position", position);
+            intent.putExtra("duration", duration);
+            if (Build.VERSION.SDK_INT >= 26 && playing) startForegroundService(intent); else startService(intent);
+        }
+
+        @JavascriptInterface
+        public void stopPlayback() {
+            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_STOP);
+            startService(intent);
         }
     }
 
@@ -300,6 +352,7 @@ public class MainActivity extends Activity {
             webView.loadUrl("about:blank");
             webView.removeAllViews();
             webView.destroy();
+            if (mediaWebView.get() == webView) mediaWebView.clear();
             webView = null;
         }
         deleteRecursively(new File(getCacheDir(), "protected_web"));
