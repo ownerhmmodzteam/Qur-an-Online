@@ -56,6 +56,7 @@ try{
 a=await(await fetch('video/daftar.json',{cache:'no-store'})).json();
 }catch{}
 }
+if(!a.length)a=['hujan.mp4','hmmodz.mp4'];
 
 return Array.isArray(a)?a.filter(f=>typeof f==='string'&&/\.(mp4|webm|m4v)$/i.test(f)).sort((x,y)=>x.localeCompare(y,'id',{numeric:true})):[];
 }
