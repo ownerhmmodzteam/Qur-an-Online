@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void updatePlayback(boolean playing, double position, double duration) {
             Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
-            intent.setAction(playing ? MediaPlaybackService.ACTION_PLAYING : MediaPlaybackService.ACTION_PAUSED);
+            intent.setAction(playing ? MediaPlaybackService.ACTION_POSITION : MediaPlaybackService.ACTION_PAUSED);
             intent.putExtra("position", position);
             intent.putExtra("duration", duration);
             if (Build.VERSION.SDK_INT >= 26 && playing) startForegroundService(intent); else startService(intent);
