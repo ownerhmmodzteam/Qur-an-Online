@@ -17,6 +17,7 @@ public class MediaPlaybackService extends Service {
     public static final String ACTION_PLAYING = "app.qoriah.hmmodz.PLAYING";
     public static final String ACTION_PAUSED = "app.qoriah.hmmodz.PAUSED";
     public static final String ACTION_METADATA = "app.qoriah.hmmodz.METADATA";
+    public static final String ACTION_POSITION = "app.qoriah.hmmodz.POSITION";
     public static final String ACTION_STOP = "app.qoriah.hmmodz.STOP";
     private static final String CHANNEL = "qoriah_media";
     private static final int NOTIFICATION_ID = 741;
@@ -64,6 +65,7 @@ public class MediaPlaybackService extends Service {
         if (ACTION_PLAYING.equals(action)) playing = true;
         if (ACTION_PAUSED.equals(action)) playing = false;
         updateSession();
+        if (ACTION_POSITION.equals(action)) return START_STICKY;
         startForeground(NOTIFICATION_ID, notification());
         return START_STICKY;
     }
