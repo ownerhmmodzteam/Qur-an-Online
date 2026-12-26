@@ -227,7 +227,7 @@ if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata(
 function load(r,n){cur={r,n};au.src=r.m.server+String(n).padStart(3,'0')+'.mp3';info();store.set({q:r.id,n})}
 const play=()=>au.play().catch(()=>{mq.textContent='Audio gagal diputar'});
 function step(d){if(!cur)return;const a=list(cur.r),l=queue?queue.filter(n=>a.includes(n)):a,i=l.indexOf(cur.n);load(cur.r,l[(i+d+l.length)%l.length]);play()}
-window.qoriahMediaAction=action=>{if(action==='play')play();else if(action==='pause')au.pause();else if(action==='next')step(1);else if(action==='previous')step(-1)};
+window.qoriahMediaAction=action=>{if(action==='play')play();else if(action==='pause')au.pause();else if(action==='next')step(1);else if(action==='previous')step(-1);else if(action.startsWith('seek:'))au.currentTime=Math.max(0,Number(action.slice(5))/1000)};
 const sRow=(n,attr,sub='')=>`<button class="row" ${attr}="${n}"><div class="av">${n}</div><p>${esc(surah(n))}${sub&&`<span>${esc(sub)}</span>`}</p>${ic('play')}</button>`;
 const pRow=(p,i)=>`<button class="row" data-p="${i}"><div class="av">${ic(p.i)}</div><p>${esc(p.name)}<span>${p.s.length} surah</span></p>${ic('go')}</button>`;
 function show(title,html){dn.textContent=ttl.textContent=title;sl.innerHTML=html;$('section').forEach(x=>x.classList.toggle('on',x.contains(sl)));scrollTo(0,0)}
