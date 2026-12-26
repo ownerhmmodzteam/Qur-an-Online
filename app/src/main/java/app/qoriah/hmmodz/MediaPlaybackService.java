@@ -122,7 +122,7 @@ public class MediaPlaybackService extends Service {
 
     private Notification.Action action(int icon, String label, String command, int request) {
         Intent intent = new Intent(this, MediaPlaybackService.class);
-        intent.setAction(command);
+        intent.setAction("STOP".equals(command) ? ACTION_STOP : command);
         PendingIntent pending = PendingIntent.getService(this, request, intent, pendingFlags());
         return new Notification.Action.Builder(icon, label, pending).build();
     }
