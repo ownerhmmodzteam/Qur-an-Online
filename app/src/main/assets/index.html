@@ -388,7 +388,7 @@ beranda.querySelectorAll('h2 small').forEach(s=>{const j=s.parentNode.textConten
 tekan(grafik,()=>{const v=[5,15,30,60];target=v[(v.indexOf(target)+1)%v.length];LS.set('tilawah-target',target);statistik()});
 tekan(masuk,profilSaya);nama();
 const [saran,kolab]=atur.querySelectorAll('.list button');saran.onclick=()=>kirimForm('Sarankan fitur');kolab.onclick=()=>kirimForm('Berkolaborasi');
-tentang.onclick=()=>show('Tentang aplikasi',`<div class="card"><h3>HM MODZ TEAM</h3><p class="sub">Aplikasi untuk mendengarkan murotal Al-Qur'an dari berbagai qori.</p></div>
+tentang.onclick=()=>show('Tentang aplikasi',`<div class="card"><h3>Qoriah Online</h3><p class="sub">Aplikasi untuk mendengarkan murotal Al-Qur'an dari berbagai qori.</p></div>
 <div class="card" style="margin-top:12px"><h3>Fitur</h3><p class="sub">Daftar qori dan surah, daftar putar, favorit, teks ayat, unduh surah, statistik dengar, dan suara gunung.</p></div>
 <div class="card" style="margin-top:12px"><h3>Sumber data</h3><p class="sub">Audio dan daftar qori: MP3Quran. Ayat dan terjemahan: equran.id. Foto dan profil qori: Wikipedia dan MAWAQIT.</p></div>`);
 addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
@@ -576,7 +576,7 @@ const kv=a=>a.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`)
 atur.querySelector('.card.row').insertAdjacentHTML('afterend',`<h2>Tampilan</h2><button class="card row" id="kst"><p>Kustom tampilan<span>Warna, kaca, huruf Arab, latar</span></p>${ic('go')}</button>`);
 kst.onclick=kustom;
 kst.insertAdjacentHTML('afterend',`<button class="card row" id="und"><p>Unduhan<span>Surah tersimpan untuk offline</span></p>${ic('go')}</button>`);und.onclick=unduhan;
-atur.insertAdjacentHTML('beforeend',`<h2>Informasi aplikasi</h2><div class="card">${kv([['Nama aplikasi','HM MODZ TEAM'],['Dibuat oleh','HM MODZ TEAM'],['Versi',VER],['Rilis','Desember 2026'],['ID paket','com.bamzxdaa.murottalku'],['Platform','Android (Capacitor)'],['Audio','MP3Quran'],['Teks ayat','AlQuran Cloud, equran.id'],['Sinkron ayat','MP3Quran'],['Foto qari','Wikipedia, MAWAQIT'],['Data pribadi','Disimpan di perangkat'],['Koneksi','Perlu internet']])}</div><p class="sub" style="text-align:center;margin-top:18px">© 2026 HM MODZ TEAM</p>`);
+atur.insertAdjacentHTML('beforeend',`<h2>Informasi aplikasi</h2><div class="card">${kv([['Nama aplikasi','Qoriah Online'],['Dibuat oleh','Muhammad Raihan Musalah'],['Versi',VER],['Rilis','Desember 2026'],['ID paket','app.qoriah.hmmodz'],['Platform','Android (Capacitor)'],['Audio','MP3Quran'],['Teks ayat','AlQuran Cloud, equran.id'],['Sinkron ayat','MP3Quran'],['Foto qari','Wikipedia, MAWAQIT'],['Data pribadi','Disimpan di perangkat'],['Koneksi','Perlu internet']])}</div><p class="sub" style="text-align:center;margin-top:18px">© 2026 Muhammad Raihan Musalah</p>`);
 /* Tombol kembali Android */
 window.Capacitor?.Plugins?.App?.addListener('backButton',()=>{const i=[...$('section')].findIndex(s=>s.classList.contains('on'));
 if(window.tutupVideo?.());else if(!qp.hidden)tutup();else if(!ayat.hidden&&pl.classList.contains('on'))ayat.hidden=true;else if(pl.classList.contains('on'))pl.classList.remove('on');else if(i!==0)go(i>4?0:i);else window.Capacitor.Plugins.App.exitApp()});
