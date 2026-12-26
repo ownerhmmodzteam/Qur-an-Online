@@ -25,6 +25,7 @@ public class MediaPlaybackService extends Service {
     private String title = "Qoriah Online";
     private String artist = "Pemutar Murotal";
     private boolean playing;
+    private boolean foregroundStarted;
     private long position;
     private long duration;
 
@@ -54,6 +55,7 @@ public class MediaPlaybackService extends Service {
         else if ("PREVIOUS".equals(action)) { MainActivity.dispatchMediaAction("previous"); }
         if (ACTION_STOP.equals(action)) {
             stopForeground(true);
+            foregroundStarted = false;
             if (mediaSession != null) mediaSession.setActive(false);
             stopSelf();
             return START_NOT_STICKY;
@@ -62,11 +64,18 @@ public class MediaPlaybackService extends Service {
         if (intent.hasExtra("artist")) artist = intent.getStringExtra("artist");
         if (intent.hasExtra("position")) position = (long)(intent.getDoubleExtra("position", 0) * 1000);
         if (intent.hasExtra("duration")) duration = (long)(intent.getDoubleExtra("duration", 0) * 1000);
-        if (ACTION_PLAYING.equals(action)) playing = true;
+        if (ACTION_PLAYING.equals(action) || ACTION_POSITION.equals(action)) playing = true;
         if (ACTION_PAUSED.equals(action)) playing = false;
         updateSession();
-        if (ACTION_POSITION.equals(action)) return START_STICKY;
+        if (ACTION_POSITION.equals(action)) {
+            if (!foregroundStarted) {
+                startForeground(NOTIFICATION_ID, notification());
+                foregroundStarted = true;
+            }
+            return START_STICKY;
+        }
         startForeground(NOTIFICATION_ID, notification());
+        foregroundStarted = true;
         return START_STICKY;
     }
 

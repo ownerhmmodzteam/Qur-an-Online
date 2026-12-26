@@ -2,6 +2,8 @@
 
 Aplikasi Android Qoriah Online untuk pemutar murottal Al-Qur'an berbasis antarmuka Tilawah dari folder `hmmodz#2`, dibungkus dalam Android WebView lokal agar UI, pemutar, dan aset tetap menjadi satu aplikasi.
 
+Aset WebView disimpan sebagai file normal di `app/src/main/assets` dan dimuat langsung melalui `file:///android_asset/index.html`. Build tidak mengenkripsi aset atau membuat source Java berisi payload aset; source HTML, CSS, dan JavaScript memang dapat dibaca dari APK.
+
 ## Fitur
 - Onboarding awal dan identitas pendengar berbasis username.
 - Tidak ada login Google, email, atau kata sandi.
