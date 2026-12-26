@@ -47,6 +47,10 @@ public class MediaPlaybackService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) return START_NOT_STICKY;
         String action = intent.getAction();
+        if ("PLAY".equals(action)) { MainActivity.dispatchMediaAction("play"); playing = true; }
+        else if ("PAUSE".equals(action)) { MainActivity.dispatchMediaAction("pause"); playing = false; }
+        else if ("NEXT".equals(action)) { MainActivity.dispatchMediaAction("next"); }
+        else if ("PREVIOUS".equals(action)) { MainActivity.dispatchMediaAction("previous"); }
         if (ACTION_STOP.equals(action)) {
             stopForeground(true);
             if (mediaSession != null) mediaSession.setActive(false);
