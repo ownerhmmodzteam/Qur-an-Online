@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
         webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        webView.setNestedScrollingEnabled(false);
+        webView.setNestedScrollingEnabled(true);
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.addJavascriptInterface(new PlaybackBridge(), "QoriahNative");
         mediaWebView = new WeakReference<>(webView);
