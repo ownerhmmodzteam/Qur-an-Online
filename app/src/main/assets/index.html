@@ -989,41 +989,40 @@ input,textarea,button{max-width:100%}
  #pl #pc #bp{font-size:42px}
 }
 
-/* Stable touch scrolling and compact responsive layout */
+/* Scroll page naturally; keep horizontal carousels independent */
 html,body{
   width:100%;
   min-width:0;
-  height:auto;
   min-height:100%;
   overflow-x:hidden;
+  overscroll-behavior-x:none;
 }
-html{
-  overflow-y:auto;
-  scrollbar-width:none;
-  -ms-overflow-style:none;
-  -webkit-overflow-scrolling:touch;
-}
+html{height:100%;scrollbar-width:none;-ms-overflow-style:none}
 body{
   min-height:100vh;
   min-height:100dvh;
-  overflow-y:visible;
+  overflow-y:auto;
   touch-action:pan-y;
   -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:auto;
 }
 main{
+  display:block;
   width:100%;
   max-width:430px;
   min-height:100vh;
   min-height:100dvh;
   height:auto;
+  margin:0 auto;
   overflow:visible;
-  padding-bottom:max(210px,calc(174px + env(safe-area-inset-bottom,0px)));
+  padding:calc(env(safe-area-inset-top,0px) + 14px) clamp(14px,4vw,18px) calc(220px + env(safe-area-inset-bottom,0px));
 }
-main>section{width:100%;min-width:0}
+section{min-width:0}
+section.on{display:block}
 .scroll{
   overflow-x:auto;
   overflow-y:hidden;
-  touch-action:pan-x pan-y;
+  touch-action:pan-x;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
@@ -1036,27 +1035,25 @@ main>section{width:100%;min-width:0}
 #vs .kotak::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 #ql,#ayat,#lain,#vs .kotak{
   -webkit-overflow-scrolling:touch;
-  touch-action:pan-y;
   overscroll-behavior:contain;
   scrollbar-width:none;
   -ms-overflow-style:none;
 }
 #pl{overscroll-behavior:contain}
+.dock{width:100%;padding-left:14px;padding-right:14px}
+.dock>nav{width:auto;min-width:0}
+#cari{right:14px;z-index:6}
 @media(max-width:380px){
   main{padding-left:14px;padding-right:14px}
   .hero{gap:12px;padding:12px}
   .hero .av{width:88px;height:88px}
-  .hero>div:last-child{flex:1}
   #qact{flex-wrap:wrap}
   #pg{gap:8px}
-  .pc span{font-size:15px}
 }
 @media(max-height:680px){
   #pl{gap:12px;justify-content:flex-start;overflow-y:auto}
   #pl #ptop{position:relative;top:auto;left:auto;right:auto;margin-top:42px;flex:none}
-  #pl #pinfo{flex:none}
-  #pl #pc{flex:none}
-  #pl #pbot{flex:none}
+  #pl #pinfo,#pl #pc,#pl #pbot{flex:none}
 }
 </style>
 </body>
