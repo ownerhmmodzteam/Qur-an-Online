@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         byte[] key = android.util.Base64.decode(encodedKey, android.util.Base64.DEFAULT);
         String fingerprint = sha256(encodedKey.getBytes(StandardCharsets.UTF_8));
 
-        File root = new File(getFilesDir(), "protected_web");
+        File root = new File(getCacheDir(), "protected_web");
         File marker = new File(root, ".asset_key");
 
         if (marker.isFile() && new File(root, "index.html").isFile()) {
@@ -302,6 +302,7 @@ public class MainActivity extends Activity {
             webView.destroy();
             webView = null;
         }
+        deleteRecursively(new File(getCacheDir(), "protected_web"));
         super.onDestroy();
     }
 }
