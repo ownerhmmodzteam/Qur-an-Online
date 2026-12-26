@@ -411,8 +411,8 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
     }
 }
 
-private data class Reciter(val id: String, val name: String, val origin: String)
-private data class Surah(val number: Int, val name: String, val verses: Int)
+data class Reciter(val id: String, val name: String, val origin: String)
+data class Surah(val number: Int, val name: String, val verses: Int)
 private data class LibraryRow(val title: String, val subtitle: String, val id: String)
 
 private val Reciters = listOf(
