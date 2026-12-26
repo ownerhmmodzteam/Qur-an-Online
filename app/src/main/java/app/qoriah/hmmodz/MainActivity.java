@@ -22,21 +22,12 @@ import android.content.pm.PackageManager;
 import java.lang.ref.WeakReference;
 import android.widget.Toast;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Arrays;
 
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private static WeakReference<WebView> mediaWebView = new WeakReference<>(null);
+    private static volatile long lastPlaybackPositionUpdate;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -46,15 +37,6 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         applyImmersiveMode();
-
-        File webRoot;
-        try {
-            webRoot = prepareEncryptedAssets();
-        } catch (Exception e) {
-            Toast.makeText(this, "Aset aplikasi gagal dibuka. Instal ulang aplikasi.", Toast.LENGTH_LONG).show();
-            finish();
-            return;
-        }
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.BLACK);
@@ -127,10 +109,8 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
 
-        if (savedInstanceState == null) {
-            webView.loadUrl(new File(webRoot, "index.html").toURI().toString());
-        } else {
-            webView.restoreState(savedInstanceState);
+        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+            webView.loadUrl("file:///android_asset/index.html");
         }
     }
 
@@ -192,11 +172,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void updatePlayback(boolean playing, double position, double duration) {
+            if (playing) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (now - lastPlaybackPositionUpdate < 1000L) return;
+                lastPlaybackPositionUpdate = now;
+            }
             Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
             intent.setAction(playing ? MediaPlaybackService.ACTION_POSITION : MediaPlaybackService.ACTION_PAUSED);
             intent.putExtra("position", position);
             intent.putExtra("duration", duration);
-            if (Build.VERSION.SDK_INT >= 26 && playing) startForegroundService(intent); else startService(intent);
+            startService(intent);
         }
 
         @JavascriptInterface
@@ -205,109 +190,6 @@ public class MainActivity extends Activity {
             intent.setAction(MediaPlaybackService.ACTION_STOP);
             startService(intent);
         }
-    }
-
-    private File prepareEncryptedAssets() throws Exception {
-        String encodedKey = BuildConfig.ASSET_ENCRYPTION_KEY;
-        byte[] key = android.util.Base64.decode(encodedKey, android.util.Base64.DEFAULT);
-        String fingerprint = sha256(encodedKey.getBytes(StandardCharsets.UTF_8));
-        File root = new File(getCacheDir(), "protected_web");
-        File marker = new File(root, ".asset_key");
-
-        if (marker.isFile() && new File(root, "index.html").isFile()) {
-            String savedFingerprint = readText(marker);
-            if (fingerprint.equals(savedFingerprint)) return root;
-        }
-
-        deleteRecursively(root);
-        if (!root.mkdirs() && !root.isDirectory()) {
-            throw new IllegalStateException("Tidak dapat membuat direktori aset");
-        }
-
-        for (int i = 0; i < ProtectedAssetData.count(); i++) {
-            if (!ProtectedAssetData.id(i).endsWith(".hmmodz-protect")) {
-                throw new IllegalStateException("Format aset terlindungi tidak valid");
-            }
-            StringBuilder encoded = new StringBuilder();
-            for (String part : ProtectedAssetData.chunks(i)) encoded.append(part);
-            byte[] encrypted = android.util.Base64.decode(encoded.toString(), android.util.Base64.DEFAULT);
-            if (encrypted.length < 28) throw new IllegalStateException("Aset terenkripsi tidak valid");
-
-            byte[] iv = Arrays.copyOfRange(encrypted, 0, 12);
-            byte[] payload = Arrays.copyOfRange(encrypted, 12, encrypted.length);
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
-            byte[] plain = cipher.doFinal(payload);
-
-            File outputFile = new File(root, ProtectedAssetData.path(i));
-            File parent = outputFile.getParentFile();
-            if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                throw new IllegalStateException("Tidak dapat membuat direktori aset");
-            }
-            try (FileOutputStream output = new FileOutputStream(outputFile)) {
-                output.write(plain);
-                output.flush();
-                output.getFD().sync();
-            }
-            Arrays.fill(plain, (byte) 0);
-            Arrays.fill(encrypted, (byte) 0);
-        }
-
-        try (FileOutputStream output = new FileOutputStream(marker)) {
-            output.write(fingerprint.getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.getFD().sync();
-        }
-        if (!new File(root, "index.html").isFile()) {
-            deleteRecursively(root);
-            throw new IllegalStateException("index.html tidak ditemukan");
-        }
-        return root;
-    }
-
-    private byte[] readAll(InputStream input) throws Exception {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        byte[] buffer = new byte[32768];
-        int count;
-
-        while ((count = input.read(buffer)) != -1) {
-            output.write(buffer, 0, count);
-        }
-
-        return output.toByteArray();
-    }
-
-    private String readText(File file) throws Exception {
-        try (InputStream input = new java.io.FileInputStream(file)) {
-            return new String(readAll(input), StandardCharsets.UTF_8);
-        }
-    }
-
-    private String sha256(byte[] value) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        byte[] hash = digest.digest(value);
-        StringBuilder result = new StringBuilder();
-
-        for (byte b : hash) {
-            result.append(String.format("%02x", b & 0xff));
-        }
-
-        return result.toString();
-    }
-
-    private void deleteRecursively(File file) {
-        if (file == null || !file.exists()) {
-            return;
-        }
-
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                deleteRecursively(child);
-            }
-        }
-
-        file.delete();
     }
 
     @Override
@@ -345,7 +227,7 @@ public class MainActivity extends Activity {
             if (mediaWebView.get() == webView) mediaWebView.clear();
             webView = null;
         }
-        deleteRecursively(new File(getCacheDir(), "protected_web"));
+
         super.onDestroy();
     }
 }
